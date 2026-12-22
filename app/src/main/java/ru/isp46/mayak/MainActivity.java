@@ -29,11 +29,11 @@ public class MainActivity extends Activity {
 
     public static final String EXTRA_ID = "project_id";
 
-    static final int BG = Color.parseColor("#F3F4FB");
-    static final int PRIMARY = Color.parseColor("#4657C9");
-    static final int TEXT = Color.parseColor("#23283D");
-    static final int MUTED = Color.parseColor("#7A819B");
-    static final int CARD = Color.WHITE;
+    static int BG = Color.parseColor("#F3F4FB");
+    static int PRIMARY = Color.parseColor("#4657C9");
+    static int TEXT = Color.parseColor("#23283D");
+    static int MUTED = Color.parseColor("#7A819B");
+    static int CARD = Color.WHITE;
 
     private final List<Project> projects = new ArrayList<>();
     private final ProjectAdapter adapter = new ProjectAdapter();
@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         Loc.apply(this);
+        Theme.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(buildUi());
 
@@ -180,21 +181,72 @@ public class MainActivity extends Activity {
     }
 
     private void openSettings() {
-        final String[] items = {"Русский", "English"};
-        int checked = Loc.isEn(this) ? 1 : 0;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), dp(8));
+
+        TextView langTitle = new TextView(this);
+        langTitle.setText(Loc.t(this, "Язык интерфейса", "Interface language"));
+        langTitle.setTextSize(13);
+        langTitle.setTextColor(MUTED);
+        box.addView(langTitle, fullWrap());
+
+        final android.widget.RadioGroup langGroup = new android.widget.RadioGroup(this);
+        android.widget.RadioButton ru = new android.widget.RadioButton(this);
+        ru.setId(1);
+        ru.setText("Русский");
+        ru.setTextColor(TEXT);
+        android.widget.RadioButton en = new android.widget.RadioButton(this);
+        en.setId(2);
+        en.setText("English");
+        en.setTextColor(TEXT);
+        langGroup.addView(ru);
+        langGroup.addView(en);
+        langGroup.check(Loc.isEn(this) ? 2 : 1);
+        box.addView(langGroup, fullWrap());
+
+        TextView themeTitle = new TextView(this);
+        themeTitle.setText(Loc.t(this, "Тема", "Theme"));
+        themeTitle.setTextSize(13);
+        themeTitle.setTextColor(MUTED);
+        themeTitle.setPadding(0, dp(12), 0, 0);
+        box.addView(themeTitle, fullWrap());
+
+        final android.widget.RadioGroup themeGroup = new android.widget.RadioGroup(this);
+        String[][] themes = {
+                {"11", Loc.t(this, "Светлая", "Light")},
+                {"12", Loc.t(this, "Тёмная", "Dark")},
+                {"13", Loc.t(this, "Как в системе", "System")}
+        };
+        for (String[] item : themes) {
+            android.widget.RadioButton button = new android.widget.RadioButton(this);
+            button.setId(Integer.parseInt(item[0]));
+            button.setText(item[1]);
+            button.setTextColor(TEXT);
+            themeGroup.addView(button);
+        }
+        String mode = Theme.mode(this);
+        themeGroup.check(Theme.LIGHT.equals(mode) ? 11 : Theme.DARK.equals(mode) ? 12 : 13);
+        box.addView(themeGroup, fullWrap());
+
         new AlertDialog.Builder(this)
-                .setTitle(Loc.t(this, "Язык интерфейса", "Interface language"))
-                .setSingleChoiceItems(items, checked, (dialog, which) -> {
-                    String lang = which == 1 ? Loc.EN : Loc.RU;
-                    Prefs.of(this).edit().putString(Prefs.KEY_LANG, lang).apply();
-                    dialog.dismiss();
+                .setTitle(Loc.t(this, "Настройки", "Settings"))
+                .setView(box)
+                .setPositiveButton(Loc.t(this, "Применить", "Apply"), (dialog, which) -> {
+                    String lang = langGroup.getCheckedRadioButtonId() == 2 ? Loc.EN : Loc.RU;
+                    int themeId = themeGroup.getCheckedRadioButtonId();
+                    String theme = themeId == 11 ? Theme.LIGHT : themeId == 12 ? Theme.DARK : Theme.SYSTEM;
+                    Prefs.of(this).edit()
+                            .putString(Prefs.KEY_LANG, lang)
+                            .putString(Theme.KEY, theme)
+                            .apply();
                     if (Prefs.of(this).getBoolean(Prefs.KEY_LISTEN, false)) {
                         PollerService.stop(this);
                         PollerService.start(this);
                     }
                     recreate();
                 })
-                .setNegativeButton(Loc.t(this, "Закрыть", "Close"), null)
+                .setNegativeButton(Loc.t(this, "Отмена", "Cancel"), null)
                 .show();
     }
 

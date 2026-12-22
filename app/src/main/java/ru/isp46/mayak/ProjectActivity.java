@@ -43,6 +43,7 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         Loc.apply(this);
+        Theme.apply(this);
         super.onCreate(savedInstanceState);
 
         String id = getIntent().getStringExtra(MainActivity.EXTRA_ID);
