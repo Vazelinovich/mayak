@@ -23,7 +23,7 @@ public final class Theme {
     }
 
     public static String mode(Context context) {
-        String value = Prefs.of(context).getString(KEY, SYSTEM);
+        String value = Prefs.of(context).getString(KEY, DARK);
         if (LIGHT.equals(value) || DARK.equals(value)) {
             return value;
         }
@@ -46,17 +46,17 @@ public final class Theme {
     public static void apply(Context context) {
         dark = isDark(context);
         if (dark) {
-            BG = Color.parseColor("#14162B");
-            CARD = Color.parseColor("#1F2340");
-            TEXT = Color.parseColor("#ECEEF8");
-            MUTED = Color.parseColor("#9AA1BE");
-            PRIMARY = Color.parseColor("#8E9BFF");
+            BG = Color.parseColor("#17181C");
+            CARD = Color.parseColor("#23252B");
+            TEXT = Color.parseColor("#ECECF1");
+            MUTED = Color.parseColor("#9AA0AE");
+            PRIMARY = Color.parseColor("#6E8BFF");
         } else {
-            BG = Color.parseColor("#F3F4FB");
+            BG = Color.parseColor("#F6F7FA");
             CARD = Color.WHITE;
-            TEXT = Color.parseColor("#23283D");
-            MUTED = Color.parseColor("#7A819B");
-            PRIMARY = Color.parseColor("#4657C9");
+            TEXT = Color.parseColor("#1B1D22");
+            MUTED = Color.parseColor("#7F8595");
+            PRIMARY = Color.parseColor("#4F6BEA");
         }
         MainActivity.BG = BG;
         MainActivity.CARD = CARD;

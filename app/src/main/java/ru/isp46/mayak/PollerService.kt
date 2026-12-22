@@ -246,9 +246,13 @@ class PollerService : Service() {
             val serviceChannel = NotificationChannel(
                 CH_SERVICE,
                 Loc.t(context, "Работа маяка", "Mayak is running"),
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_MIN
             )
             serviceChannel.description = Loc.t(context, "Служба следит за каналами проектов", "Watching project channels in the background")
+            serviceChannel.setShowBadge(false)
+            serviceChannel.setSound(null, null)
+            serviceChannel.enableVibration(false)
+            serviceChannel.lockscreenVisibility = Notification.VISIBILITY_SECRET
             manager.createNotificationChannel(serviceChannel)
 
             val messageChannel = NotificationChannel(
@@ -274,6 +278,9 @@ class PollerService : Service() {
                 .setContentText(Loc.t(context, "Уведомления придут, даже если окно закрыто", "Notifications arrive even when the app is closed"))
                 .setSmallIcon(android.R.drawable.stat_notify_chat)
                 .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setPriority(Notification.PRIORITY_MIN)
                 .setContentIntent(pending)
                 .build()
         }
@@ -281,11 +288,11 @@ class PollerService : Service() {
         @JvmStatic
         fun showMessage(context: Context, projectId: String, projectName: String, text: String, priority: Int) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val replyIntent = Intent(context, ReplyActivity::class.java)
+            val openIntent = Intent(context, ProjectActivity::class.java)
                 .putExtra(MainActivity.EXTRA_ID, projectId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            val replyPending = PendingIntent.getActivity(
-                context, 2, replyIntent,
+            val openPending = PendingIntent.getActivity(
+                context, 2, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val builder = Notification.Builder(context, CH_MSG)
@@ -294,14 +301,7 @@ class PollerService : Service() {
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setSmallIcon(android.R.drawable.stat_notify_chat)
                 .setAutoCancel(true)
-                .setContentIntent(replyPending)
-                .addAction(
-                    Notification.Action.Builder(
-                        android.R.drawable.ic_menu_send,
-                        Loc.t(context, "Ответить", "Reply"),
-                        replyPending
-                    ).build()
-                )
+                .setContentIntent(openPending)
             if (priority >= 4) {
                 builder.setDefaults(Notification.DEFAULT_ALL)
             }

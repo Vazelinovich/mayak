@@ -91,18 +91,34 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
+        // круглая кнопка «+» как в DeepSeek
+        TextView plus = new TextView(this);
+        plus.setText("+");
+        plus.setTextSize(22);
+        plus.setTextColor(Color.WHITE);
+        plus.setTypeface(null, Typeface.BOLD);
+        plus.setGravity(android.view.Gravity.CENTER);
+        GradientDrawable plusBg = new GradientDrawable();
+        plusBg.setShape(GradientDrawable.OVAL);
+        plusBg.setColor(PRIMARY);
+        plus.setBackground(plusBg);
+        plus.setOnClickListener(v -> addProject());
+        LinearLayout.LayoutParams plusParams = new LinearLayout.LayoutParams(dp(38), dp(38));
+        plusParams.rightMargin = dp(10);
+        header.addView(plus, plusParams);
+
         TextView title = new TextView(this);
         title.setText("Маяк");
-        title.setTextSize(28);
-        title.setTextColor(PRIMARY);
+        title.setTextSize(20);
+        title.setTextColor(TEXT);
         title.setTypeface(null, Typeface.BOLD);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView settings = new TextView(this);
         settings.setText("⚙");
-        settings.setTextSize(24);
+        settings.setTextSize(20);
         settings.setTextColor(MUTED);
-        settings.setPadding(dp(12), dp(4), dp(4), dp(4));
+        settings.setPadding(dp(12), dp(6), dp(4), dp(6));
         settings.setOnClickListener(v -> openSettings());
         header.addView(settings);
         root.addView(header, fullWrap());
@@ -165,7 +181,7 @@ public class MainActivity extends Activity {
         addBtn.setTypeface(null, Typeface.BOLD);
         addBtn.setGravity(android.view.Gravity.CENTER);
         addBtn.setPadding(0, dp(14), 0, dp(14));
-        addBtn.setBackground(rounded(PRIMARY, 14));
+        addBtn.setBackground(rounded(PRIMARY, 22));
         addBtn.setOnClickListener(v -> addProject());
         LinearLayout.LayoutParams addParams = fullWrap();
         addParams.topMargin = dp(6);

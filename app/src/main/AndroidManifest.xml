@@ -33,13 +33,6 @@
             android:parentActivityName=".MainActivity"
             android:windowSoftInputMode="adjustResize" />
 
-        <activity
-            android:name=".ReplyActivity"
-            android:exported="false"
-            android:theme="@android:style/Theme.Material.Light.Dialog"
-            android:windowSoftInputMode="adjustResize"
-            android:excludeFromRecents="true" />
-
         <service
             android:name=".PollerService"
             android:exported="false"

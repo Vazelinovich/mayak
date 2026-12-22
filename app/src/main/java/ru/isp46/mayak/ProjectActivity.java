@@ -37,7 +37,6 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
     private TextView statsLine1;
     private TextView statsLine2;
     private ProgressBar contextBar;
-    private EditText replyInput;
     private ScrollView journalScroll;
 
     @Override
@@ -174,26 +173,16 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
         statusParams.bottomMargin = dp(4);
         root.addView(statusView, statusParams);
 
-        replyInput = new EditText(this);
-        replyInput.setHint(Loc.t(this, "Написать нейросети…", "Message the AI…"));
-        replyInput.setTextSize(14);
-        replyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        replyInput.setPadding(dp(12), dp(10), dp(12), dp(10));
-        replyInput.setBackground(rounded(Color.WHITE, 12));
-        LinearLayout.LayoutParams replyParams = fullWrap();
-        replyParams.bottomMargin = dp(6);
-        root.addView(replyInput, replyParams);
-
-        TextView replyBtn = new TextView(this);
-        replyBtn.setText(Loc.t(this, "Отправить нейросети", "Send to the AI"));
-        replyBtn.setTextColor(Color.WHITE);
-        replyBtn.setTextSize(15);
-        replyBtn.setTypeface(null, Typeface.BOLD);
-        replyBtn.setGravity(Gravity.CENTER);
-        replyBtn.setPadding(0, dp(13), 0, dp(13));
-        replyBtn.setBackground(rounded(MainActivity.PRIMARY, 14));
-        replyBtn.setOnClickListener(v -> sendReply());
-        root.addView(replyBtn, fullWrap());
+        TextView hint = new TextView(this);
+        hint.setText(Loc.t(this,
+                "Ответить нейросети можно на компьютере в чате - телефон только показывает уведомления.",
+                "Reply on the computer in the chat - the phone only shows notifications."));
+        hint.setTextSize(12);
+        hint.setTextColor(MainActivity.MUTED);
+        hint.setPadding(dp(4), dp(6), dp(4), dp(6));
+        LinearLayout.LayoutParams hintParams = fullWrap();
+        hintParams.bottomMargin = dp(4);
+        root.addView(hint, hintParams);
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -295,8 +284,8 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
             first.append(Loc.t(this, "Ходов: ", "Turns: ")).append(project.turns);
         }
         if (project.steps >= 0) {
-            if (first.length() > 0) first.append("  ·  ");
-            first.append(Loc.t(this, "Шагов: ", "Steps: ")).append(project.steps);
+            if (first.length() > 0) first.append(", ");
+            first.append(Loc.t(this, "шагов: ", "steps: ")).append(project.steps);
         }
         if (project.tokPerSec >= 0) {
             if (first.length() > 0) first.append("  ·  ");
@@ -306,41 +295,16 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
 
         StringBuilder second = new StringBuilder();
         if (!project.tokens.isEmpty()) {
-            second.append(Loc.t(this, "Токенов: ", "Tokens: ")).append(project.tokens);
+            second.append(project.tokens).append(Loc.t(this, " ток", " tok"));
         }
         if (project.cachePercent >= 0) {
             if (second.length() > 0) second.append("  ·  ");
-            second.append(Loc.t(this, "Кэш: ", "Cache: ")).append(project.cachePercent).append('%');
+            second.append(Loc.t(this, "Попадание в кэш: ", "Cache hit: ")).append(project.cachePercent).append('%');
         }
         statsLine2.setText(second.toString());
     }
 
     // ---------- действия ----------
-
-    private void sendReply() {
-        final String text = replyInput.getText().toString().trim();
-        if (text.isEmpty()) {
-            toast(Loc.t(this, "Пустое сообщение", "Empty message"));
-            return;
-        }
-        replyInput.setText("");
-        statusView.setText(Loc.t(this, "отправляю нейросети…", "sending to the AI…"));
-        new Thread(() -> {
-            try {
-                Replies.send(this, project, text);
-                runOnUiThread(() -> {
-                    renderReplyState();
-                    toast(Loc.t(this, "Отправлено нейросети", "Sent to the AI"));
-                });
-            } catch (Exception error) {
-                final String message = Loc.t(this, "не отправлено: ", "not sent: ") + error.getMessage();
-                runOnUiThread(() -> {
-                    statusView.setText(message);
-                    toast(Loc.t(this, "Ошибка отправки", "Sending failed"));
-                });
-            }
-        }, "mayak-reply").start();
-    }
 
     private void checkChannel() {
         statusView.setText(Loc.t(this, "проверяю связь…", "checking connection…"));
