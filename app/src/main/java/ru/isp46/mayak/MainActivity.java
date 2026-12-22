@@ -136,6 +136,9 @@ public class MainActivity extends Activity {
         listenSwitch = new Switch(this);
         listenSwitch.setText(Loc.t(this, "Следить в фоне", "Listen in background"));
         listenSwitch.setTextColor(TEXT);
+        listenSwitch.setThumbTintList(android.content.res.ColorStateList.valueOf(PRIMARY));
+        listenSwitch.setTrackTintList(android.content.res.ColorStateList.valueOf(
+                Color.argb(110, Color.red(PRIMARY), Color.green(PRIMARY), Color.blue(PRIMARY))));
         listenSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (binding) {
                 return;

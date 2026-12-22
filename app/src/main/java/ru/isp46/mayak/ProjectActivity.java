@@ -123,7 +123,7 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
         LinearLayout statsCard = new LinearLayout(this);
         statsCard.setOrientation(LinearLayout.VERTICAL);
         statsCard.setPadding(dp(14), dp(12), dp(14), dp(12));
-        statsCard.setBackground(rounded(Color.WHITE, 16));
+        statsCard.setBackground(rounded(Theme.CARD, 16));
 
         contextText = new TextView(this);
         contextText.setTextSize(13);
@@ -132,6 +132,9 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
 
         contextBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         contextBar.setMax(100);
+        contextBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Theme.PRIMARY));
+        contextBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                Color.argb(60, Color.red(Theme.PRIMARY), Color.green(Theme.PRIMARY), Color.blue(Theme.PRIMARY))));
         LinearLayout.LayoutParams barParams = fullWrap();
         barParams.height = dp(8);
         barParams.topMargin = dp(4);
@@ -159,7 +162,7 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
         journalView.setPadding(dp(14), dp(12), dp(14), dp(12));
 
         journalScroll = new ScrollView(this);
-        journalScroll.setBackground(rounded(Color.WHITE, 16));
+        journalScroll.setBackground(rounded(Theme.CARD, 16));
         journalScroll.addView(journalView);
         LinearLayout.LayoutParams journalParams =
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
@@ -233,8 +236,8 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
         StringBuilder builder = new StringBuilder();
         if (items.isEmpty()) {
             builder.append(Loc.t(this,
-                    "Здесь появятся задачи, вопросы и сообщения об ошибках.\nНапиши нейросети в поле ниже - сообщение уйдёт как запрос.\n",
-                    "Tasks, questions and error reports will appear here.\nType below to send a request to the AI.\n"));
+                    "Здесь появятся сообщения нейросети.\nОтветить можно на компьютере в чате.\n",
+                    "Messages from the AI will appear here.\nReply on the computer in the chat.\n"));
         }
         for (MessageStore.Item item : items) {
             builder.append(DateFormat.format("dd.MM HH:mm", new Date(item.time)))
