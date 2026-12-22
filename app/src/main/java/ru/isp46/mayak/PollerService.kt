@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.IBinder
+import org.json.JSONObject
 
 /**
  * Служба, которая следит за всеми маяками в фоне и показывает уведомления,
@@ -112,6 +113,28 @@ class PollerService : Service() {
                 maxTime = message.time
             }
 
+            if (message.tags.contains("ack")) {
+                val id = message.text.trim()
+                if (project.lastReplyId.isNotEmpty() &&
+                    (id.isEmpty() || id == project.lastReplyId || id.contains(project.lastReplyId))) {
+                    if (!project.replySeen) {
+                        project.replySeen = true
+                        changed = true
+                        UiBus.emitStats(project.id)
+                    }
+                }
+                continue
+            }
+
+            if (message.tags.contains("stats")) {
+                if (applyStats(project, message.text)) {
+                    changed = true
+                    UiBus.emitStats(project.id)
+                    if (project.contextPercent >= 0) UiBus.emitContext(project.id, project.contextPercent)
+                }
+                continue
+            }
+
             if (message.isContext) {
                 val percent = parsePercent(message.text)
                 if (percent >= 0 && percent != project.contextPercent) {
@@ -134,7 +157,7 @@ class PollerService : Service() {
             fresh++
 
             MessageStore.add(project.topic, message.title, message.text, message.time * 1000L)
-            showMessage(this, project.name, message.text, message.priority)
+            showMessage(this, project.id, project.name, message.text, message.priority)
             UiBus.emitMessage(project.id, message.title, message.text)
         }
 
@@ -146,6 +169,26 @@ class PollerService : Service() {
         }
         if (changed) {
             Projects.upsert(this, project)
+        }
+    }
+
+    /** Разбор JSON-статистики сессии: {"ctx":49,"turns":8,"steps":273,"tok_s":36,"tokens":"84.4M","cache":87} */
+    private fun applyStats(project: Project, text: String): Boolean {
+        return try {
+            val json = JSONObject(text)
+            var any = false
+            if (json.has("ctx")) {
+                project.contextPercent = json.optInt("ctx", project.contextPercent).coerceIn(0, 100)
+                any = true
+            }
+            if (json.has("turns")) project.turns = json.optInt("turns", project.turns)
+            if (json.has("steps")) project.steps = json.optInt("steps", project.steps)
+            if (json.has("tok_s")) project.tokPerSec = json.optDouble("tok_s", project.tokPerSec)
+            if (json.has("tokens")) project.tokens = json.optString("tokens", project.tokens)
+            if (json.has("cache")) project.cachePercent = json.optInt("cache", project.cachePercent)
+            any
+        } catch (e: Exception) {
+            false
         }
     }
 
@@ -202,18 +245,18 @@ class PollerService : Service() {
 
             val serviceChannel = NotificationChannel(
                 CH_SERVICE,
-                "Работа маяка",
+                Loc.t(context, "Работа маяка", "Mayak is running"),
                 NotificationManager.IMPORTANCE_LOW
             )
-            serviceChannel.description = "Служба следит за каналами проектов"
+            serviceChannel.description = Loc.t(context, "Служба следит за каналами проектов", "Watching project channels in the background")
             manager.createNotificationChannel(serviceChannel)
 
             val messageChannel = NotificationChannel(
                 CH_MSG,
-                "Сообщения от агента",
+                Loc.t(context, "Сообщения от агента", "Messages from the agent"),
                 NotificationManager.IMPORTANCE_HIGH
             )
-            messageChannel.description = "Задачи, вопросы и сообщения об ошибках"
+            messageChannel.description = Loc.t(context, "Задачи, вопросы и сообщения об ошибках", "Tasks, questions and error reports")
             messageChannel.enableVibration(true)
             manager.createNotificationChannel(messageChannel)
         }
@@ -227,8 +270,8 @@ class PollerService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             return Notification.Builder(context, CH_SERVICE)
-                .setContentTitle("Маяк слушает проекты")
-                .setContentText("Уведомления придут, даже если окно закрыто")
+                .setContentTitle(Loc.t(context, "Маяк слушает проекты", "Mayak is listening"))
+                .setContentText(Loc.t(context, "Уведомления придут, даже если окно закрыто", "Notifications arrive even when the app is closed"))
                 .setSmallIcon(android.R.drawable.stat_notify_chat)
                 .setOngoing(true)
                 .setContentIntent(pending)
@@ -236,21 +279,29 @@ class PollerService : Service() {
         }
 
         @JvmStatic
-        fun showMessage(context: Context, projectName: String, text: String, priority: Int) {
+        fun showMessage(context: Context, projectId: String, projectName: String, text: String, priority: Int) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val pending = PendingIntent.getActivity(
-                context,
-                1,
-                Intent(context, MainActivity::class.java),
+            val replyIntent = Intent(context, ReplyActivity::class.java)
+                .putExtra(MainActivity.EXTRA_ID, projectId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            val replyPending = PendingIntent.getActivity(
+                context, 2, replyIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val builder = Notification.Builder(context, CH_MSG)
-                .setContentTitle(if (projectName.isBlank()) "Сообщение от агента" else projectName)
+                .setContentTitle(if (projectName.isBlank()) Loc.t(context, "Сообщение от агента", "Message from the agent") else projectName)
                 .setContentText(text)
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setSmallIcon(android.R.drawable.stat_notify_chat)
                 .setAutoCancel(true)
-                .setContentIntent(pending)
+                .setContentIntent(replyPending)
+                .addAction(
+                    Notification.Action.Builder(
+                        android.R.drawable.ic_menu_send,
+                        Loc.t(context, "Ответить", "Reply"),
+                        replyPending
+                    ).build()
+                )
             if (priority >= 4) {
                 builder.setDefaults(Notification.DEFAULT_ALL)
             }

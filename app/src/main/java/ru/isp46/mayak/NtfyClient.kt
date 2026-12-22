@@ -65,7 +65,7 @@ object NtfyClient {
 
     @JvmStatic
     @Throws(Exception::class)
-    fun post(server: String, topic: String, title: String, message: String, priority: Int): Int {
+    fun post(server: String, topic: String, title: String, message: String, priority: Int): String {
         val payload = JSONObject()
         payload.put("topic", topic)
         payload.put("title", title)
@@ -91,7 +91,7 @@ object NtfyClient {
             if (code >= 400) {
                 throw IllegalStateException("HTTP $code: $body")
             }
-            return code
+            return body
         } finally {
             connection.disconnect()
         }

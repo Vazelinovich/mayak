@@ -11,6 +11,7 @@ public final class Prefs {
 
     public static final String FILE = "mayak";
     public static final String KEY_LISTEN = "listen";
+    public static final String KEY_LANG = "lang";
     public static final String DEFAULT_SERVER = "https://ntfy.sh";
 
     private Prefs() {

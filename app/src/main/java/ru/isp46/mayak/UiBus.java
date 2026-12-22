@@ -10,6 +10,8 @@ public final class UiBus {
         void onIncoming(String projectId, String title, String text);
 
         void onContext(String projectId, int percent);
+
+        void onStats(String projectId);
     }
 
     private static volatile Listener listener;
@@ -35,5 +37,13 @@ public final class UiBus {
             return;
         }
         new Handler(Looper.getMainLooper()).post(() -> target.onContext(projectId, percent));
+    }
+
+    public static void emitStats(String projectId) {
+        Listener target = listener;
+        if (target == null) {
+            return;
+        }
+        new Handler(Looper.getMainLooper()).post(() -> target.onStats(projectId));
     }
 }

@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.format.DateFormat;
@@ -12,7 +13,6 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -29,6 +29,12 @@ public class MainActivity extends Activity {
 
     public static final String EXTRA_ID = "project_id";
 
+    static final int BG = Color.parseColor("#F3F4FB");
+    static final int PRIMARY = Color.parseColor("#4657C9");
+    static final int TEXT = Color.parseColor("#23283D");
+    static final int MUTED = Color.parseColor("#7A819B");
+    static final int CARD = Color.WHITE;
+
     private final List<Project> projects = new ArrayList<>();
     private final ProjectAdapter adapter = new ProjectAdapter();
 
@@ -39,6 +45,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Loc.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(buildUi());
 
@@ -66,28 +73,52 @@ public class MainActivity extends Activity {
         emptyView.setVisibility(projects.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
+    private GradientDrawable rounded(int color, int radiusDp) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(radiusDp));
+        return shape;
+    }
+
     private View buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(246, 248, 252));
-        root.setPadding(dp(16), dp(16), dp(16), dp(10));
+        root.setBackgroundColor(BG);
+        root.setPadding(dp(18), dp(18), dp(18), dp(12));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
         TextView title = new TextView(this);
         title.setText("Маяк");
-        title.setTextSize(26);
+        title.setTextSize(28);
+        title.setTextColor(PRIMARY);
         title.setTypeface(null, Typeface.BOLD);
-        root.addView(title, fullWrap());
+        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView settings = new TextView(this);
+        settings.setText("⚙");
+        settings.setTextSize(24);
+        settings.setTextColor(MUTED);
+        settings.setPadding(dp(12), dp(4), dp(4), dp(4));
+        settings.setOnClickListener(v -> openSettings());
+        header.addView(settings);
+        root.addView(header, fullWrap());
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Следи за любым проектом из DeepSeek. Ошибки, вопросы и остаток контекста придут на телефон.");
+        subtitle.setText(Loc.t(this,
+                "Следи за любым чатом DeepSeek. Ошибки, вопросы и статистика придут на телефон.",
+                "Follow any DeepSeek chat. Errors, questions and stats arrive on your phone."));
         subtitle.setTextSize(13);
-        subtitle.setTextColor(Color.rgb(84, 96, 114));
+        subtitle.setTextColor(MUTED);
         LinearLayout.LayoutParams subtitleParams = fullWrap();
-        subtitleParams.bottomMargin = dp(12);
+        subtitleParams.bottomMargin = dp(10);
         root.addView(subtitle, subtitleParams);
 
         listenSwitch = new Switch(this);
-        listenSwitch.setText("Следить в фоне");
+        listenSwitch.setText(Loc.t(this, "Следить в фоне", "Listen in background"));
+        listenSwitch.setTextColor(TEXT);
         listenSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (binding) {
                 return;
@@ -95,10 +126,11 @@ public class MainActivity extends Activity {
             Prefs.of(this).edit().putBoolean(Prefs.KEY_LISTEN, isChecked).apply();
             if (isChecked) {
                 PollerService.start(this);
-                toast("Служба запущена: уведомления придут в фон");
+                toast(Loc.t(this, "Служба запущена: уведомления придут в фон",
+                        "Service started: notifications arrive in the background"));
             } else {
                 PollerService.stop(this);
-                toast("Служба остановлена");
+                toast(Loc.t(this, "Служба остановлена", "Service stopped"));
             }
         });
         LinearLayout.LayoutParams switchParams = fullWrap();
@@ -107,24 +139,35 @@ public class MainActivity extends Activity {
 
         list = new ListView(this);
         list.setAdapter(adapter);
-        list.setDividerHeight(1);
-        list.setBackgroundColor(Color.WHITE);
+        list.setDivider(null);
+        list.setDividerHeight(dp(8));
+        list.setBackgroundColor(Color.TRANSPARENT);
+        list.setClipToPadding(false);
+        list.setPadding(0, dp(4), 0, dp(4));
         LinearLayout.LayoutParams listParams =
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         root.addView(list, listParams);
 
         emptyView = new TextView(this);
-        emptyView.setText("Пока пусто.\n\nНажми «Добавить маяк» и введи код, который агент выдал на компьютере.");
+        emptyView.setText(Loc.t(this,
+                "Пока пусто.\n\nНажми «Добавить маяк» и введи ключ подключения, который нейросеть выдала в чате.",
+                "Nothing here yet.\n\nTap «Add Mayak» and enter the connection key the AI gave you in the chat."));
         emptyView.setTextSize(13);
-        emptyView.setTextColor(Color.rgb(110, 120, 136));
-        emptyView.setPadding(dp(8), dp(16), dp(8), dp(16));
+        emptyView.setTextColor(MUTED);
+        emptyView.setPadding(dp(4), dp(16), dp(4), dp(16));
         root.addView(emptyView, fullWrap());
 
-        Button addBtn = new Button(this);
-        addBtn.setText("Добавить маяк");
-        addBtn.setAllCaps(false);
+        TextView addBtn = new TextView(this);
+        addBtn.setText(Loc.t(this, "Добавить маяк", "Add Mayak"));
+        addBtn.setTextColor(Color.WHITE);
+        addBtn.setTextSize(16);
+        addBtn.setTypeface(null, Typeface.BOLD);
+        addBtn.setGravity(android.view.Gravity.CENTER);
+        addBtn.setPadding(0, dp(14), 0, dp(14));
+        addBtn.setBackground(rounded(PRIMARY, 14));
+        addBtn.setOnClickListener(v -> addProject());
         LinearLayout.LayoutParams addParams = fullWrap();
-        addParams.topMargin = dp(8);
+        addParams.topMargin = dp(6);
         root.addView(addBtn, addParams);
 
         list.setOnItemClickListener((parent, view, position, id) -> open(projects.get(position).id));
@@ -132,9 +175,27 @@ public class MainActivity extends Activity {
             confirmDelete(projects.get(position));
             return true;
         });
-        addBtn.setOnClickListener(v -> addProject());
 
         return root;
+    }
+
+    private void openSettings() {
+        final String[] items = {"Русский", "English"};
+        int checked = Loc.isEn(this) ? 1 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle(Loc.t(this, "Язык интерфейса", "Interface language"))
+                .setSingleChoiceItems(items, checked, (dialog, which) -> {
+                    String lang = which == 1 ? Loc.EN : Loc.RU;
+                    Prefs.of(this).edit().putString(Prefs.KEY_LANG, lang).apply();
+                    dialog.dismiss();
+                    if (Prefs.of(this).getBoolean(Prefs.KEY_LISTEN, false)) {
+                        PollerService.stop(this);
+                        PollerService.start(this);
+                    }
+                    recreate();
+                })
+                .setNegativeButton(Loc.t(this, "Закрыть", "Close"), null)
+                .show();
     }
 
     private void open(String id) {
@@ -149,33 +210,35 @@ public class MainActivity extends Activity {
         box.setPadding(dp(20), dp(8), dp(20), 0);
 
         final EditText nameInput = new EditText(this);
-        nameInput.setHint("Название проекта, например «Практика ИСП-46»");
+        nameInput.setHint(Loc.t(this, "Название проекта, например «Практика»", "Project name, e.g. \"DeepSeek chat\""));
         box.addView(nameInput, fullWrap());
 
         final EditText codeInput = new EditText(this);
-        codeInput.setHint("Код маяка, например 7q2f9c");
+        codeInput.setHint(Loc.t(this, "Ключ подключения, например 7q2f9c", "Connection key, e.g. 7q2f9c"));
         codeInput.setInputType(InputType.TYPE_CLASS_TEXT);
         box.addView(codeInput, fullWrap());
 
         TextView hint = new TextView(this);
-        hint.setText("Код выдаёт агент на компьютере. Из кода получается канал маяка: его видят только те, кто знает код.");
+        hint.setText(Loc.t(this,
+                "Ключ нейросеть выдаёт в чате, когда ты прикрепляешь к нему файл Маяк.md.",
+                "The AI gives you the key when you attach the Mayak.md file to the chat."));
         hint.setTextSize(11);
-        hint.setTextColor(Color.rgb(110, 120, 136));
+        hint.setTextColor(MUTED);
         box.addView(hint, fullWrap());
 
         new AlertDialog.Builder(this)
-                .setTitle("Новый маяк")
+                .setTitle(Loc.t(this, "Новый маяк", "New Mayak"))
                 .setView(box)
-                .setPositiveButton("Добавить", (dialog, which) -> {
+                .setPositiveButton(Loc.t(this, "Добавить", "Add"), (dialog, which) -> {
                     String code = codeInput.getText().toString().trim();
                     if (code.isEmpty()) {
-                        toast("Без кода маяк не подключить");
+                        toast(Loc.t(this, "Без ключа маяк не подключить", "A key is required"));
                         return;
                     }
                     Project project = Project.create(nameInput.getText().toString(), code, Prefs.DEFAULT_SERVER);
                     for (Project existing : Projects.load(this)) {
                         if (existing.topic.equals(project.topic)) {
-                            toast("Такой маяк уже добавлен");
+                            toast(Loc.t(this, "Такой маяк уже добавлен", "This Mayak already exists"));
                             return;
                         }
                     }
@@ -186,22 +249,55 @@ public class MainActivity extends Activity {
                     listenSwitch.setChecked(true);
                     binding = false;
                     reload();
-                    open(project.id);
+                    checkConnection(project);
                 })
-                .setNegativeButton("Отмена", null)
+                .setNegativeButton(Loc.t(this, "Отмена", "Cancel"), null)
                 .show();
+    }
+
+    /** Проверка связи с каналом после ввода ключа: успешное или неуспешное подключение. */
+    private void checkConnection(Project project) {
+        new Thread(() -> {
+            boolean ok = false;
+            String error = "";
+            try {
+                String url = NtfyClient.normalizeServer(project.server) + "/" + project.topic
+                        + "/json?poll=1&since=all";
+                NtfyClient.get(url, 15000);
+                ok = true;
+            } catch (Exception e) {
+                error = e.getMessage() == null ? "" : e.getMessage();
+            }
+            project.connected = ok;
+            Projects.upsert(this, project);
+            final boolean success = ok;
+            final String reason = error;
+            runOnUiThread(() -> {
+                reload();
+                new AlertDialog.Builder(this)
+                        .setTitle(success
+                                ? Loc.t(this, "Подключение успешно", "Connected")
+                                : Loc.t(this, "Не удалось подключиться", "Connection failed"))
+                        .setMessage(success
+                                ? Loc.t(this, "Связь с каналом есть. Ждём сообщения от нейросети.",
+                                        "The channel is reachable. Waiting for the AI to write.")
+                                : Loc.t(this, "Проверь интернет и ключ. ", "Check the internet and the key. ") + reason)
+                        .setPositiveButton(Loc.t(this, "ОК", "OK"), (d, w) -> open(project.id))
+                        .show();
+            });
+        }, "mayak-connect").start();
     }
 
     private void confirmDelete(Project project) {
         new AlertDialog.Builder(this)
-                .setTitle("Убрать маяк?")
-                .setMessage(project.name + "\nКанал: " + project.topic)
-                .setPositiveButton("Убрать", (dialog, which) -> {
+                .setTitle(Loc.t(this, "Убрать маяк?", "Remove Mayak?"))
+                .setMessage(project.name + "\n" + Loc.t(this, "Ключ: ", "Key: ") + project.topic)
+                .setPositiveButton(Loc.t(this, "Убрать", "Remove"), (dialog, which) -> {
                     Projects.remove(this, project.id);
                     MessageStore.clear(project.topic);
                     reload();
                 })
-                .setNegativeButton("Оставить", null)
+                .setNegativeButton(Loc.t(this, "Оставить", "Keep"), null)
                 .show();
     }
 
@@ -230,7 +326,7 @@ public class MainActivity extends Activity {
     private String subtitle(Project project) {
         StringBuilder builder = new StringBuilder();
         if (project.lastText.isEmpty()) {
-            builder.append("сообщений пока не было");
+            builder.append(Loc.t(this, "сообщений пока не было", "no messages yet"));
         } else {
             builder.append(project.lastText);
             if (builder.length() > 70) {
@@ -240,7 +336,12 @@ public class MainActivity extends Activity {
             builder.append("  ·  ").append(DateFormat.format("dd.MM HH:mm", new Date(project.lastTime)));
         }
         if (project.contextPercent >= 0) {
-            builder.append("  ·  контекст ").append(project.contextPercent).append('%');
+            builder.append("  ·  ").append(Loc.t(this, "контекст ", "context ")).append(project.contextPercent).append('%');
+        }
+        if (project.connected != null) {
+            builder.append("  ·  ").append(project.connected
+                    ? Loc.t(this, "подключено", "connected")
+                    : Loc.t(this, "нет связи", "no connection"));
         }
         return builder.toString();
     }
@@ -270,18 +371,20 @@ public class MainActivity extends Activity {
             } else {
                 row = new LinearLayout(MainActivity.this);
                 row.setOrientation(LinearLayout.VERTICAL);
-                row.setPadding(dp(16), dp(12), dp(16), dp(12));
+                row.setPadding(dp(18), dp(14), dp(18), dp(14));
+                row.setBackground(rounded(CARD, 16));
 
                 TextView name = new TextView(MainActivity.this);
                 name.setId(1);
-                name.setTextSize(16);
+                name.setTextSize(17);
+                name.setTextColor(TEXT);
                 name.setTypeface(null, Typeface.BOLD);
                 row.addView(name);
 
                 TextView info = new TextView(MainActivity.this);
                 info.setId(2);
                 info.setTextSize(12);
-                info.setTextColor(Color.rgb(96, 108, 124));
+                info.setTextColor(MUTED);
                 row.addView(info);
             }
 
