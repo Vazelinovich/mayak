@@ -12,3 +12,5 @@ captures/
 # ОС
 Thumbs.db
 .DS_Store
+keystore.properties
+keystore/

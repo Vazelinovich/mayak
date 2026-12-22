@@ -232,7 +232,7 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
     // ---------- данные ----------
 
     private void renderJournal() {
-        List<MessageStore.Item> items = MessageStore.get(project.topic);
+        List<MessageStore.Item> items = MessageStore.get(this, project.topic);
         StringBuilder builder = new StringBuilder();
         if (items.isEmpty()) {
             builder.append(Loc.t(this,
@@ -347,7 +347,7 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
                 .setMessage(Loc.t(this, "Журнал этого проекта тоже исчезнет.", "The journal of this project will be removed too."))
                 .setPositiveButton(Loc.t(this, "Убрать", "Remove"), (dialog, which) -> {
                     Projects.remove(this, project.id);
-                    MessageStore.clear(project.topic);
+                    MessageStore.clear(this, project.topic);
                     finish();
                 })
                 .setNegativeButton(Loc.t(this, "Оставить", "Keep"), null)
@@ -363,7 +363,8 @@ public class ProjectActivity extends Activity implements UiBus.Listener {
     @Override
     public void onIncoming(String projectId, String title, String text) {
         if (projectId.equals(project.id)) {
-            appendLine(title, text);
+            renderJournal();
+            statusView.setText(Loc.t(this, "новое сообщение", "new message"));
         }
     }
 

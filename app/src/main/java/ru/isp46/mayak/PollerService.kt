@@ -128,7 +128,8 @@ class PollerService : Service() {
 
             if (message.tags.contains("stats")) {
                 if (applyStats(project, message.text)) {
-                    changed = true
+                    // сначала сохраняем, потом сообщаем окну: иначе оно прочитает старые данные
+                    Projects.upsert(this, project)
                     UiBus.emitStats(project.id)
                     if (project.contextPercent >= 0) UiBus.emitContext(project.id, project.contextPercent)
                 }
@@ -156,7 +157,7 @@ class PollerService : Service() {
             changed = true
             fresh++
 
-            MessageStore.add(project.topic, message.title, message.text, message.time * 1000L)
+            MessageStore.add(this, project.topic, message.title, message.text, message.time * 1000L)
             showMessage(this, project.id, project.name, message.text, message.priority)
             UiBus.emitMessage(project.id, message.title, message.text)
         }

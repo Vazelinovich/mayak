@@ -1,11 +1,14 @@
 package ru.isp46.mayak;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import android.content.Context;
 
-/** Последние сообщения по каждому маяку — чтобы журнал в окне жил до перезапуска приложения. */
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Последние сообщения по каждому маяку: журнал переживает перезапуск приложения. */
 public final class MessageStore {
 
     public static final class Item {
@@ -20,29 +23,59 @@ public final class MessageStore {
         }
     }
 
-    private static final Map<String, List<Item>> DATA = new HashMap<>();
+    private static final int LIMIT = 60;
 
     private MessageStore() {
     }
 
-    public static synchronized void add(String key, String title, String text, long time) {
-        List<Item> list = DATA.get(key);
-        if (list == null) {
-            list = new ArrayList<>();
-            DATA.put(key, list);
-        }
+    public static synchronized void add(Context context, String key, String title, String text, long time) {
+        List<Item> list = load(context, key);
         list.add(new Item(title, text, time));
-        while (list.size() > 80) {
+        while (list.size() > LIMIT) {
             list.remove(0);
         }
+        save(context, key, list);
     }
 
-    public static synchronized List<Item> get(String key) {
-        List<Item> list = DATA.get(key);
-        return list == null ? new ArrayList<Item>() : new ArrayList<>(list);
+    public static synchronized List<Item> get(Context context, String key) {
+        return load(context, key);
     }
 
-    public static synchronized void clear(String key) {
-        DATA.remove(key);
+    public static synchronized void clear(Context context, String key) {
+        Prefs.of(context).edit().remove("msgs_" + key).apply();
+    }
+
+    private static List<Item> load(Context context, String key) {
+        List<Item> list = new ArrayList<>();
+        String raw = Prefs.of(context).getString("msgs_" + key, "");
+        if (raw.isEmpty()) {
+            return list;
+        }
+        try {
+            JSONArray array = new JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject item = array.getJSONObject(i);
+                list.add(new Item(item.optString("t", ""), item.optString("x", ""), item.optLong("tm", 0L)));
+            }
+        } catch (Exception ignored) {
+            // битые данные просто игнорируем - журнал начнётся заново
+        }
+        return list;
+    }
+
+    private static void save(Context context, String key, List<Item> list) {
+        JSONArray array = new JSONArray();
+        for (Item item : list) {
+            JSONObject json = new JSONObject();
+            try {
+                json.put("t", item.title);
+                json.put("x", item.text);
+                json.put("tm", item.time);
+            } catch (Exception ignored) {
+                continue;
+            }
+            array.put(json);
+        }
+        Prefs.of(context).edit().putString("msgs_" + key, array.toString()).apply();
     }
 }

@@ -365,7 +365,7 @@ public class MainActivity extends Activity {
                 .setMessage(project.name + "\n" + Loc.t(this, "Ключ: ", "Key: ") + project.topic)
                 .setPositiveButton(Loc.t(this, "Убрать", "Remove"), (dialog, which) -> {
                     Projects.remove(this, project.id);
-                    MessageStore.clear(project.topic);
+                    MessageStore.clear(this, project.topic);
                     reload();
                 })
                 .setNegativeButton(Loc.t(this, "Оставить", "Keep"), null)
