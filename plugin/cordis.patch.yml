@@ -1,0 +1,6 @@
+- insert:
+    - id: mayak
+      name: '@local/mayak'
+      config:
+        code: 'ftct05'
+        server: 'https://ntfy.sh'

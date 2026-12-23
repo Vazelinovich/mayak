@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Mayak phone notifications",
+    "description": "Sends notifications to the Mayak Android app (ntfy channel), reads phone replies, and sends accurate session statistics (context, turns, steps, tokens, cache).",
+    "detail": "docs/DETAIL.md"
+  }
+}
